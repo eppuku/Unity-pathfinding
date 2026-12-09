@@ -417,6 +417,12 @@ MonoBehaviour:
   StartCoord: {x: 2, y: 3}
   EndCoord: {x: 13, y: 17}
   Tile: {fileID: 3591100942295504898, guid: bcdf9fa7f03baa57a87ffc49ceb5095c, type: 3}
+  stepDelay: 0.02
+  startColor: {r: 0, g: 1, b: 0, a: 1}
+  endColor: {r: 1, g: 0, b: 0, a: 1}
+  evaluatedColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  pathColor: {r: 0, g: 1, b: 1, a: 1}
+  frontierColor: {r: 1, g: 0, b: 0.7858336, a: 1}
 --- !u!4 &647670396
 Transform:
   m_ObjectHideFlags: 0

@@ -1,7 +1,7 @@
 using UnityEngine;
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
-using UnityEngine.Tilemaps;
 
 public class PathFinding : MonoBehaviour
 {
@@ -17,36 +17,32 @@ public class PathFinding : MonoBehaviour
     [Header("Tile")]
     public GameObject Tile;
 
-    private Node[,] mapGrid;
-    private GameObject[,] tileGrid;
+    private Node[,] mapGrid; //2D array of nodes representing the map
+    private GameObject[,] tileGrid; //cache tiles text for updating
+
+    private MeshRenderer[,] tileRenderers; //cache tiles renderers for updating colors
 
     private TMP_Text[,] textGrid;
 
     //"queue" of seen nodes
     private List<Node> Seen = new List<Node>();
 
-    //initialize the map
-    private void Awake() {
-        tileGrid = new GameObject[Width, Height];
-        mapGrid = new Node[Width, Height];
-        textGrid = new TMP_Text[Width, Height];
-        
-        //initialize the map grid with new nodes
-        for (int x = 0; x < Width; x++) {
-            for (int y = 0; y < Height; y++) {
-                mapGrid[x, y] = new Node();
-                mapGrid[x, y].Coord.x = x;
-                mapGrid[x, y].Coord.y = y;  
-                              
-            }
-        }
+    [Header("Visualization")]
+    public float stepDelay = 0.02f;
+    public Color startColor = Color.green;
+    public Color endColor = Color.red;
+    public Color evaluatedColor = Color.yellow;
+    public Color pathColor = Color.cyan;
+    public Color frontierColor = Color.blue;
 
-        //set start coord cost to 0
 
-    }
+
 
     public void SetCost(int x, int y, int cost) {
         mapGrid[x, y].Cost = cost;
+    }
+    public void SetColor(int x, int y, Color color) {
+        tileRenderers[x, y].material.color = color;
     }
 
     private Node GetLowestCostNode(List<Node> nodes)
@@ -80,7 +76,7 @@ public class PathFinding : MonoBehaviour
         return neighbors;
     }
 
-    public Queue<Node> Dijkstra()
+    public IEnumerator DijkstraRoutine()
     {
         Dictionary<Node,Node> cameFrom = new Dictionary<Node, Node>();
         Seen.Clear();
@@ -92,12 +88,19 @@ public class PathFinding : MonoBehaviour
         SetCost(StartCoord.x, StartCoord.y, 0);
         Seen.Add(startNode);
 
+        SetColor(StartCoord.x, StartCoord.y, startColor);
+        SetColor(EndCoord.x, EndCoord.y, endColor);
+
         while(Seen.Count > 0) {
             Node curNode = GetLowestCostNode(Seen);
             Seen.Remove(curNode);
 
             if(curNode == goalNode) 
                 break;
+
+            if(curNode != startNode) {
+                SetColor(curNode.Coord.x, curNode.Coord.y, evaluatedColor);
+            }
 
             foreach(Node neighbor in GetNeighbors(curNode)) {
                 int newCost = curNode.Cost + 1;
@@ -109,14 +112,18 @@ public class PathFinding : MonoBehaviour
 
                     if(!Seen.Contains(neighbor)) {
                         Seen.Add(neighbor);
+
+                        if(neighbor != goalNode)
+                            SetColor(neighbor.Coord.x, neighbor.Coord.y, frontierColor);
                     }
                 }
             }
+            yield return new WaitForSeconds(stepDelay);
         }
 
         //check if goal is reachable
         if (!cameFrom.ContainsKey(goalNode)) 
-            return null;
+            yield break;
         
         List<Node> reversedPath = new List<Node>();
         Node pathNode = goalNode;
@@ -126,9 +133,32 @@ public class PathFinding : MonoBehaviour
         }
 
         reversedPath.Reverse();
-        return new Queue<Node>(reversedPath);
+        foreach(Node node in reversedPath) {
+            if(node != startNode && node != goalNode)
+                SetColor(node.Coord.x, node.Coord.y, pathColor);
+            yield return new WaitForSeconds(stepDelay);
+        }
+        
 
 
+    }
+
+    //initialize the map
+    private void Awake() {
+        tileGrid = new GameObject[Width, Height];
+        mapGrid = new Node[Width, Height];
+        textGrid = new TMP_Text[Width, Height];
+        tileRenderers = new MeshRenderer[Width, Height];
+        
+        //initialize the map grid with new nodes
+        for (int x = 0; x < Width; x++) {
+            for (int y = 0; y < Height; y++) {
+                mapGrid[x, y] = new Node();
+                mapGrid[x, y].Coord.x = x;
+                mapGrid[x, y].Coord.y = y;  
+                              
+            }
+        }
     }
 
     void Start()
@@ -142,12 +172,13 @@ public class PathFinding : MonoBehaviour
                 var text = tile.GetComponentInChildren<TMP_Text>();
                 text.text = mapGrid[x, y].Cost.ToString();
                 tileGrid[x, y] = tile;
+                tileRenderers[x, y] = tile.GetComponent<MeshRenderer>();
                 textGrid[x, y] = text;
             }
         }
 
         //run dijkstra
-        Queue<Node> path = Dijkstra();
+        StartCoroutine(DijkstraRoutine());
     }
 
     //update the text on the tiles to reflect the current cost values
