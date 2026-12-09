@@ -1,0 +1,99 @@
+using UnityEngine;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine.Tilemaps;
+
+public class PathFinding : MonoBehaviour
+{
+
+    [Header("PathFinding")]
+    //map size
+    public int Width = 20;
+    public int Height = 20;
+
+    public Vector2Int StartCoord;
+    public Vector2Int EndCoord;
+
+    [Header("Tile")]
+    public GameObject Tile;
+
+    private Node[,] mapGrid;
+    private GameObject[,] tileGrid;
+
+    private TMP_Text[,] textGrid;
+
+    //"queue" of seen nodes
+    private List<Node> Seen = new List<Node>();
+
+    //initialize the map
+    private void Awake() {
+        tileGrid = new GameObject[Width, Height];
+        mapGrid = new Node[Width, Height];
+        textGrid = new TMP_Text[Width, Height];
+        
+        //initialize the map grid with new nodes
+        for (int x = 0; x < Width; x++) {
+            for (int y = 0; y < Height; y++) {
+                mapGrid[x, y] = new Node();
+                mapGrid[x, y].Coord.x = x;
+                mapGrid[x, y].Coord.y = y;  
+                              
+            }
+        }
+
+        //set start coord cost to 0
+
+    }
+
+    public void SetCost(int x, int y, int cost) {
+        mapGrid[x, y].Cost = cost;
+    }
+
+    void Dijkstra()
+    {
+        //set start node cost to 0
+        SetCost(StartCoord.x, StartCoord.y, 0);
+        //add start node to queue
+        //while the queue is not empty:
+        // - get the node with the lowest cost from the queue
+        // - for each neighbor of the node:
+        //  - compute current cost + distance
+        //      -if smaller than neighbor cost, update neighbor cost and prev coord
+        // 
+
+    }
+
+    void Start()
+    {
+        //create graphical representation of the map
+        for (int x = 0; x < Width; x++)
+        {
+            for (int y = 0; y < Height; y++)
+            {
+                GameObject tile = Instantiate(Tile, new Vector3(mapGrid[x, y].Coord.x, mapGrid[x, y].Coord.y, 0), Quaternion.identity);
+                var text = tile.GetComponentInChildren<TMP_Text>();
+                text.text = mapGrid[x, y].Cost.ToString();
+                tileGrid[x, y] = tile;
+                textGrid[x, y] = text;
+            }
+        }
+    }
+
+    //update the text on the tiles to reflect the current cost values
+    void Update()
+    {
+        for (int x = 0; x < Width; x++)
+        {
+            for (int y = 0; y < Height; y++)
+            {
+                if(mapGrid[x, y].Cost == int.MaxValue) {
+                    textGrid[x,y].text = "∞";
+                } else {
+                    textGrid[x,y].text = mapGrid[x, y].Cost.ToString();
+                }
+
+            }
+        }
+    }
+
+}
