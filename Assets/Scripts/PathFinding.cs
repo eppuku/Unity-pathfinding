@@ -49,17 +49,85 @@ public class PathFinding : MonoBehaviour
         mapGrid[x, y].Cost = cost;
     }
 
-    void Dijkstra()
+    private Node GetLowestCostNode(List<Node> nodes)
     {
+        Node lowest = nodes[0];
+        for (int i = 1; i < nodes.Count; i++)
+        {
+            if (nodes[i].Cost < lowest.Cost)
+            {
+                lowest = nodes[i];
+            }
+        }
+        return lowest;
+    }
+    private List<Node> GetNeighbors(Node node)
+    {
+        List<Node> neighbors = new List<Node>();
+        Vector2Int[] directions = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+
+        foreach (Vector2Int dir in directions)
+        {
+            int nx = node.Coord.x + dir.x;
+            int ny = node.Coord.y + dir.y;
+
+            if (nx >= 0 && nx < Width && ny >= 0 && ny < Height)
+            {
+                neighbors.Add(mapGrid[nx, ny]);
+            }
+        }
+
+        return neighbors;
+    }
+
+    public Queue<Node> Dijkstra()
+    {
+        Dictionary<Node,Node> cameFrom = new Dictionary<Node, Node>();
+        Seen.Clear();
+
+        Node startNode = mapGrid[StartCoord.x, StartCoord.y];
+        Node goalNode = mapGrid[EndCoord.x, EndCoord.y];
+
         //set start node cost to 0
         SetCost(StartCoord.x, StartCoord.y, 0);
-        //add start node to queue
-        //while the queue is not empty:
-        // - get the node with the lowest cost from the queue
-        // - for each neighbor of the node:
-        //  - compute current cost + distance
-        //      -if smaller than neighbor cost, update neighbor cost and prev coord
-        // 
+        Seen.Add(startNode);
+
+        while(Seen.Count > 0) {
+            Node curNode = GetLowestCostNode(Seen);
+            Seen.Remove(curNode);
+
+            if(curNode == goalNode) 
+                break;
+
+            foreach(Node neighbor in GetNeighbors(curNode)) {
+                int newCost = curNode.Cost + 1;
+
+                if(newCost < neighbor.Cost) {
+                    
+                    neighbor.Cost = newCost;
+                    cameFrom[neighbor] = curNode;
+
+                    if(!Seen.Contains(neighbor)) {
+                        Seen.Add(neighbor);
+                    }
+                }
+            }
+        }
+
+        //check if goal is reachable
+        if (!cameFrom.ContainsKey(goalNode)) 
+            return null;
+        
+        List<Node> reversedPath = new List<Node>();
+        Node pathNode = goalNode;
+        while(pathNode != startNode) {
+            reversedPath.Add(pathNode);
+            pathNode = cameFrom[pathNode];
+        }
+
+        reversedPath.Reverse();
+        return new Queue<Node>(reversedPath);
+
 
     }
 
@@ -77,6 +145,9 @@ public class PathFinding : MonoBehaviour
                 textGrid[x, y] = text;
             }
         }
+
+        //run dijkstra
+        Queue<Node> path = Dijkstra();
     }
 
     //update the text on the tiles to reflect the current cost values
