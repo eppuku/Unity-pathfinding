@@ -198,7 +198,10 @@ public class PathFinding : MonoBehaviour
 
         //check if goal is reachable
         if (goalNode.cameFromNode == null)
+        {
+            
             yield break;
+        }
 
         List<Node> reversedPath = new List<Node>();
         Node pathNode = goalNode;
@@ -289,6 +292,13 @@ public class PathFinding : MonoBehaviour
             yield return new WaitForSeconds(stepDelay);
         }
         //out of nodes to explore, no path found
+
+        //turn all nodes to red to indicate failure
+        foreach (Node node in ClosedList) 
+        {
+            if (node.Coord != startNode.Coord && node.Coord != goalNode.Coord)
+                SetColor(node.Coord.x, node.Coord.y, Color.red);
+        }
         yield break;
 
 
@@ -316,13 +326,37 @@ public class PathFinding : MonoBehaviour
         int remaining = Mathf.Abs(xDist - yDist);
         return MOVE_DIAGONAL_COST * Mathf.Min(xDist, yDist) + MOVE_STRAIGHT_COST * remaining;
     }
-
+    public void ClearMap()
+    {
+        for (int x = 0; x < Width; x++)
+        {
+            for (int y = 0; y < Height; y++)
+            {
+                mapGrid[x, y].isWall = false;
+                SetColor(x, y, defaultColor);
+                SetText(x, y);
+            }
+        }
+        ResetGridVisuals();
+    }
 
     //initialize the map
     public void GenerateMap(int width, int height)
     {
         Width = width;
         Height = height;
+
+        //remove any existing tiles
+        if (tileGrid != null)
+        {
+            foreach (NodeObject tile in tileGrid)
+            {
+                if (tile != null)
+                {
+                    Destroy(tile.gameObject);
+                }
+            }
+        }
 
         Camera.main.orthographicSize = Mathf.Max(width, height) / 2f + 1f;
         Camera.main.transform.position = new Vector3(width / 2f - 0.5f, height / 2f - 0.5f, -10f);
@@ -390,12 +424,13 @@ public class PathFinding : MonoBehaviour
     //update the text on the tiles to reflect the current cost values
     void Update()
     {
+        Vector3 mousePos = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
 
         if (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.leftButton.isPressed)
         {
-            Vector3 mousePos = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
             int x = Mathf.RoundToInt(mousePos.x);
             int y = Mathf.RoundToInt(mousePos.y);
+
 
             if (x >= 0 && x < Width && y >= 0 && y < Height &&
                 (x != StartCoord.x || y != StartCoord.y) &&
@@ -417,6 +452,36 @@ public class PathFinding : MonoBehaviour
             }
         }
 
+        //rmb to set start
+        if (Mouse.current.rightButton.wasPressedThisFrame)
+        {
+            StopAllCoroutines();
+            int x = Mathf.RoundToInt(mousePos.x);
+            int y = Mathf.RoundToInt(mousePos.y);
+
+            if (x >= 0 && x < Width && y >= 0 && y < Height &&
+                (x != EndCoord.x || y != EndCoord.y))
+            {
+                StartCoord = new Vector2Int(x, y);
+                ResetGridVisuals();
+            }
+        }
+
+        //mmb to set end
+        if (Mouse.current.middleButton.wasPressedThisFrame)
+        {
+            StopAllCoroutines();
+            int x = Mathf.RoundToInt(mousePos.x);
+            int y = Mathf.RoundToInt(mousePos.y);
+
+            if (x >= 0 && x < Width && y >= 0 && y < Height &&
+                (x != StartCoord.x || y != StartCoord.y))
+            {
+                EndCoord = new Vector2Int(x, y);
+                ResetGridVisuals();
+            }
+        }
+
         //start pathfinding on spacebar press
         if (Keyboard.current.spaceKey.wasPressedThisFrame)
         {
@@ -429,6 +494,17 @@ public class PathFinding : MonoBehaviour
             {
                 StartCoroutine(AStarRoutine(mapGrid[StartCoord.x, StartCoord.y], mapGrid[EndCoord.x, EndCoord.y]));
             }
+        }
+
+        if(Keyboard.current.rKey.wasPressedThisFrame)
+        {
+            StopAllCoroutines();
+            GenerateMap(Width, Height);
+        }
+        if(Keyboard.current.cKey.wasPressedThisFrame)
+        {
+            StopAllCoroutines();
+            ClearMap();
         }
 
     }

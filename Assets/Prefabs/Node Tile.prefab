@@ -214,7 +214,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: '<align=flush><size=2>164 308</size></align>
 
-    202'
+    2000'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -241,8 +241,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 4.43
-  m_fontSizeBase: 4.43
+  m_fontSize: 3.84
+  m_fontSizeBase: 3.84
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
